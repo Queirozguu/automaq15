@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Compras, NFs e Números de Série</title>
+  <style>
+    :root {
+      --primary: #0f294a;
+      --primary-light: #1e40af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #173b6c 100%);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    header h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.3px; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; color: #cbd5e1; }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    button, .file-btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+
+    .btn-accent { background: var(--accent); color: #0f172a; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-outline { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-outline:hover { background: rgba(255,255,255,0.22); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 6px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-edit { background: #dbeafe; color: var(--primary-light); padding: 6px 10px; font-size: 0.8rem; }
+    .btn-edit:hover { background: #bfdbfe; }
+    .btn-nf { background: #fee2e2; color: #991b1b; padding: 4px 8px; font-size: 0.76rem; border: 1px solid #fca5a5; }
+    .btn-nf:hover { background: #fecaca; }
+    .btn-nf-dl { background: #f1f5f9; color: #334155; padding: 4px 7px; font-size: 0.76rem; border: 1px solid #cbd5e1; }
+    .btn-nf-dl:hover { background: #e2e8f0; }
+
+    .stats-bar {
+      max-width: 1420px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      padding: 14px 18px;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .stat-card.accent { border-left-color: var(--accent); }
+    .stat-card.success { border-left-color: var(--success); }
+    .stat-card span { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .stat-card strong { display: block; font-size: 1.5rem; color: var(--primary); margin-top: 2px; }
+
+    .container {
+      max-width: 1420px;
+      margin: 20px auto 40px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 450px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 22px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.1rem;
+      color: var(--primary);
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+
+    input[type="text"], input[type="date"], input[type="search"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      transition: border 0.15s;
+    }
+
+    input:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(30,64,175,0.12); }
+
+    .file-upload-box {
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px;
+      transition: 0.15s;
+    }
+    .file-upload-box:hover { border-color: var(--primary-light); background: #f1f5f9; }
+    .file-upload-box input[type="file"] {
+      width: 100%;
+      font-size: 0.84rem;
+      color: #334155;
+    }
+
+    .anexo-preview {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #0369a1;
+    }
+    .anexo-preview span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .item-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .item-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .serial-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .serial-tag {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 4px 9px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: Consolas, monospace;
+    }
+
+    .serial-tag button {
+      background: none;
+      color: #fca5a5;
+      padding: 0;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    .serial-tag button:hover { color: #fff; }
+
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+
+    .form-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .form-footer button { flex: 1; justify-content: center; padding: 11px; }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th {
+      background: var(--primary);
+      color: #fff;
+      text-align: left;
+      padding: 11px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .nf-cell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+    .nf-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      display: inline-block;
+    }
+
+    .nf-file-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+
+    .prod-entry { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed #cbd5e1; }
+    .prod-entry:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .prod-title { font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+
+    .sn-pill {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-family: Consolas, monospace;
+      font-size: 0.79rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin: 2px 4px 2px 0;
+    }
+    .sn-pill.highlight {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .actions-cell { white-space: nowrap; display: flex; gap: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Controle de Compras, NFs &amp; Números de Série</h1>
+    <p>Registro local de Notas Fiscais (com anexo em PDF), Fornecedores, Produtos e Seriais</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-accent" onclick="exportarCSV()">Exportar Excel (CSV)</button>
+    <button class="btn-outline" onclick="exportarJSON()">Salvar Backup (JSON)</button>
+    <label class="file-btn btn-outline" style="margin:0;">
+      Restaurar Backup
+      <input type="file" id="import-json" accept=".json" style="display:none" onchange="importarJSON(event)" />
+    </label>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <span>NFs / Compras Cadastradas</span>
+    <strong id="stat-compras">0</strong>
+  </div>
+  <div class="stat-card success">
+    <span>PDFs Anexados</span>
+    <strong id="stat-anexos">0</strong>
+  </div>
+  <div class="stat-card">
+    <span>Total de Produtos</span>
+    <strong id="stat-produtos">0</strong>
+  </div>
+  <div class="stat-card accent">
+    <span>Números de Série Registrados</span>
+    <strong id="stat-seriais">0</strong>
+  </div>
+</div>
+
+<div class="container">
+  <!-- FORMULÁRIO DE CADASTRO -->
+  <div class="card">
+    <h2>
+      <span id="form-title">Nova Compra</span>
+      <span id="edit-badge" style="display:none; font-size:0.75rem; background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px;">Modo Edição</span>
+    </h2>
+
+    <form id="purchase-form" onsubmit="salvarCompra(event)">
+      <input type="hidden" id="edit-id" />
+
+      <div class="form-row">
+        <div>
+          <label for="data-compra">Data da Compra *</label>
+          <input type="date" id="data-compra" required />
+        </div>
+        <div>
+          <label for="numero-nf">Número da NF *</label>
+          <input type="text" id="numero-nf" placeholder="Ex: 000.123.456" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="vendedor">Nome de quem vendeu (Vendedor / Fornecedor) *</label>
+        <input type="text" id="vendedor" list="lista-vendedores" placeholder="Ex: Distribuidora ABC Ltda" required />
+        <datalist id="lista-vendedores"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="arquivo-nf">Anexar NF (PDF)</label>
+        <div class="file-upload-box">
+          <input type="file" id="arquivo-nf" accept=".pdf,application/pdf" onchange="aoSelecionarArquivo(event)" />
+          <div class="hint">Opcional. Apenas arquivos em formato <strong>.pdf</strong>.</div>
+          <div id="anexo-atual-box" class="anexo-preview" style="display:none;">
+            <span id="anexo-atual-nome"></span>
+            <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="removerAnexoFormulario()">Remover</button>
+          </div>
+        </div>
+      </div>
+
+      <label>Produtos e Números de Série *</label>
+      <div id="items-container"></div>
+
+      <button type="button" class="btn-secondary" style="width:100%; justify-content:center;" onclick="adicionarBlocoProduto()">
+        + Adicionar outro produto nesta NF
+      </button>
+
+      <div class="form-footer">
+        <button type="button" id="btn-cancelar" class="btn-secondary" style="display:none;" onclick="resetarFormulario()">Cancelar</button>
+        <button type="submit" id="btn-salvar" class="btn-primary">Salvar Compra</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- LISTAGEM E BUSCA -->
+  <div class="card">
+    <h2>
+      <span>Registros Cadastrados</span>
+      <span id="filter-count" style="font-size:0.82rem; color:var(--muted); font-weight:500;"></span>
+    </h2>
+
+    <div class="search-bar">
+      <input type="search" id="busca" placeholder="Buscar por Número de Série, Nº da NF, Produto ou Vendedor..." oninput="renderizarTabela()" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Nº NF / PDF</th>
+            <th>Quem Vendeu</th>
+            <th>Produtos &amp; Números de Série</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-corpo"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<datalist id="lista-produtos"></datalist>
+
+<script>
+  const DB_NAME = 'ControleComprasNF_DB';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'compras';
+  const LEGACY_STORAGE_KEY = 'controle_compras_nf_v1';
+
+  let db = null;
+  let compras = [];
+  let anexoEmEdicao = null;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    definirDataHoje();
+    adicionarBlocoProduto();
+
+    try {
+      db = await abrirBanco();
+      await migrarLocalStorageSeExistir();
+      await carregarComprasDoBanco();
+    } catch (err) {
+      console.error('Erro ao inicializar IndexedDB:', err);
+      alert('Não foi possível iniciar o armazenamento local do navegador.');
+    }
+  });
+
+  function abrirBanco() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) {
+          database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = (e) => resolve(e.target.result);
+      request.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async function migrarLocalStorageSeExistir() {
+    const antigo = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!antigo) return;
+    try {
+      const listaAntiga = JSON.parse(antigo);
+      if (Array.isArray(listaAntiga) && listaAntiga.length > 0) {
+        for (const item of listaAntiga) {
+          await salvarRegistroDB({ ...item, anexoNF: item.anexoNF || null });
+        }
+      }
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch (e) {
+      console.warn('Falha ao migrar dados antigos:', e);
+    }
+  }
+
+  function salvarRegistroDB(registro) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.put(registro);
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function excluirRegistroDB(id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function limparBancoDB() {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.clear();
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function carregarComprasDoBanco() {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        compras = (req.result || []).sort((a, b) => Number(b.id) - Number(a.id));
+        atualizarAutocompletes();
+        renderizarTabela();
+        resolve();
+      };
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function definirDataHoje() {
+    const hoje = new Date().toISOString().split('T')[0];
+    document.getElementById('data-compra').value = hoje;
+  }
+
+  function aoSelecionarArquivo(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      alert('Formato inválido. Selecione apenas arquivos PDF (.pdf).');
+      event.target.value = '';
+      return;
+    }
+
+    anexoEmEdicao = {
+      nome: file.name,
+      tipo: 'application/pdf',
+      tamanho: file.size,
+      blob: file
+    };
+    mostrarPreviewAnexo(anexoEmEdicao);
+  }
+
+  function mostrarPreviewAnexo(anexo) {
+    const box = document.getElementById('anexo-atual-box');
+    const nomeEl = document.getElementById('anexo-atual-nome');
+    if (anexo) {
+      nomeEl.textContent = `${anexo.nome} (${formatarTamanho(anexo.tamanho)})`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+      nomeEl.textContent = '';
+    }
+  }
+
+  function removerAnexoFormulario() {
+    anexoEmEdicao = null;
+    document.getElementById('arquivo-nf').value = '';
+    mostrarPreviewAnexo(null);
+  }
+
+  function adicionarBlocoProduto(nomeProduto = '', seriais = []) {
+    const container = document.getElementById('items-container');
+    const idx = container.children.length + 1;
+
+    const box = document.createElement('div');
+    box.className = 'item-box';
+    box.innerHTML = `
+      <div class="item-box-header">
+        <span class="item-label">Produto #${idx}</span>
+        <button type="button" class="btn-danger" onclick="removerBlocoProduto(this)">Remover</button>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Produto *</label>
+        <input type="text" class="prod-nome" list="lista-produtos" placeholder="Ex: Inversor WEG CFW500" value="${escapeHtml(nomeProduto)}" required />
+      </div>
+      <div>
+        <label>Números de Série</label>
+        <input type="text" class="serial-input" placeholder="Digite ou bipe o serial e pressione Enter..." />
+        <div class="hint">Pressione <strong>Enter</strong> ou <strong>vírgula</strong> para adicionar vários seriais.</div>
+        <div class="serial-tags"></div>
+      </div>
+    `;
+
+    container.appendChild(box);
+    atualizarNumeracaoItens();
+
+    const serialInput = box.querySelector('.serial-input');
+    const tagsContainer = box.querySelector('.serial-tags');
+
+    seriais.forEach(sn => criarTagSerial(tagsContainer, sn));
+
+    serialInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        processarEntradaSerial(serialInput, tagsContainer);
+      }
+    });
+
+    serialInput.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const texto = (e.clipboardData || window.clipboardData).getData('text');
+      texto.split(/[\n,;\t]+/).map(s => s.trim()).filter(Boolean).forEach(sn => {
+        criarTagSerial(tagsContainer, sn);
+      });
+    });
+  }
+
+  function processarEntradaSerial(input, tagsContainer) {
+    const valores = input.value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    valores.forEach(sn => criarTagSerial(tagsContainer, sn));
+    input.value = '';
+  }
+
+  function criarTagSerial(tagsContainer, valor) {
+    if (!valor) return;
+    const existentes = Array.from(tagsContainer.querySelectorAll('.serial-tag')).map(t => t.dataset.sn);
+    if (existentes.includes(valor)) return;
+
+    const tag = document.createElement('span');
+    tag.className = 'serial-tag';
+    tag.dataset.sn = valor;
+    tag.innerHTML = `${escapeHtml(valor)} <button type="button" title="Remover serial" onclick="this.parentElement.remove()">&times;</button>`;
+    tagsContainer.appendChild(tag);
+  }
+
+  function removerBlocoProduto(btn) {
+    const container = document.getElementById('items-container');
+    if (container.children.length <= 1) {
+      alert('A compra precisa ter pelo menos 1 produto.');
+      return;
+    }
+    btn.closest('.item-box').remove();
+    atualizarNumeracaoItens();
+  }
+
+  function atualizarNumeracaoItens() {
+    const boxes = document.querySelectorAll('#items-container .item-box');
+    boxes.forEach((box, i) => {
+      box.querySelector('.item-label').textContent = `Produto #${i + 1}`;
+      box.querySelector('.btn-danger').style.visibility = boxes.length > 1 ? 'visible' : 'hidden';
+    });
+  }
+
+  async function salvarCompra(e) {
+    e.preventDefault();
+
+    const editId = document.getElementById('edit-id').value;
+    const dataCompra = document.getElementById('data-compra').value;
+    const numeroNF = document.getElementById('numero-nf').value.trim();
+    const vendedor = document.getElementById('vendedor').value.trim();
+
+    const itens = [];
+    const boxes = document.querySelectorAll('#items-container .item-box');
+
+    for (const box of boxes) {
+      const nome = box.querySelector('.prod-nome').value.trim();
+      const serialInput = box.querySelector('.serial-input');
+      const tagsContainer = box.querySelector('.serial-tags');
+
+      if (serialInput.value.trim()) {
+        processarEntradaSerial(serialInput, tagsContainer);
+      }
+
+      const seriais = Array.from(tagsContainer.querySelectorAll('.serial-tag')).map(t => t.dataset.sn);
+      if (nome) {
+        itens.push({ produto: nome, seriais });
+      }
+    }
+
+    if (itens.length === 0) {
+      alert('Adicione pelo menos um produto.');
+      return;
+    }
+
+    const registro = {
+      id: editId || Date.now().toString(),
+      dataCompra,
+      numeroNF,
+      vendedor,
+      itens,
+      anexoNF: anexoEmEdicao
+    };
+
+    await salvarRegistroDB(registro);
+    await carregarComprasDoBanco();
+    resetarFormulario();
+  }
+
+  function editarCompra(id) {
+    const compra = compras.find(c => c.id === id);
+    if (!compra) return;
+
+    document.getElementById('edit-id').value = compra.id;
+    document.getElementById('data-compra').value = compra.dataCompra;
+    document.getElementById('numero-nf').value = compra.numeroNF;
+    document.getElementById('vendedor').value = compra.vendedor;
+
+    document.getElementById('arquivo-nf').value = '';
+    anexoEmEdicao = compra.anexoNF || null;
+    mostrarPreviewAnexo(anexoEmEdicao);
+
+    const container = document.getElementById('items-container');
+    container.innerHTML = '';
+    compra.itens.forEach(item => adicionarBlocoProduto(item.produto, item.seriais));
+
+    document.getElementById('form-title').textContent = 'Editar Compra';
+    document.getElementById('edit-badge').style.display = 'inline-block';
+    document.getElementById('btn-salvar').textContent = 'Atualizar Compra';
+    document.getElementById('btn-cancelar').style.display = 'inline-flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function excluirCompra(id) {
+    if (!confirm('Deseja realmente excluir este registro de compra?')) return;
+    await excluirRegistroDB(id);
+    if (document.getElementById('edit-id').value === id) {
+      resetarFormulario();
+    }
+    await carregarComprasDoBanco();
+  }
+
+  function resetarFormulario() {
+    document.getElementById('purchase-form').reset();
+    document.getElementById('edit-id').value = '';
+    anexoEmEdicao = null;
+    mostrarPreviewAnexo(null);
+    definirDataHoje();
+
+    const container = document.getElementById('items-container');
+    container.innerHTML = '';
+    adicionarBlocoProduto();
+
+    document.getElementById('form-title').textContent = 'Nova Compra';
+    document.getElementById('edit-badge').style.display = 'none';
+    document.getElementById('btn-salvar').textContent = 'Salvar Compra';
+    document.getElementById('btn-cancelar').style.display = 'none';
+  }
+
+  function abrirAnexoNF(id) {
+    const compra = compras.find(c => c.id === id);
+    if (!compra || !compra.anexoNF || !compra.anexoNF.blob) return;
+
+    const pdfBlob = new Blob([compra.anexoNF.blob], { type: 'application/pdf' });
+    const url = URL.createObjectURL(pdfBlob);
+    window.open(url, '_blank');
+  }
+
+  function baixarAnexoNF(id) {
+    const compra = compras.find(c => c.id === id);
+    if (!compra || !compra.anexoNF || !compra.anexoNF.blob) return;
+
+    const pdfBlob = new Blob([compra.anexoNF.blob], { type: 'application/pdf' });
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    const nomeBase = compra.anexoNF.nome || `NF_${compra.numeroNF}.pdf`;
+    a.download = nomeBase.toLowerCase().endsWith('.pdf') ? nomeBase : `${nomeBase}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function atualizarAutocompletes() {
+    const vendedores = [...new Set(compras.map(c => c.vendedor))].sort();
+    const produtos = [...new Set(compras.flatMap(c => c.itens.map(i => i.produto)))].sort();
+
+    document.getElementById('lista-vendedores').innerHTML =
+      vendedores.map(v => `<option value="${escapeHtml(v)}">`).join('');
+
+    document.getElementById('lista-produtos').innerHTML =
+      produtos.map(p => `<option value="${escapeHtml(p)}">`).join('');
+  }
+
+  function renderizarTabela() {
+    const termo = document.getElementById('busca').value.trim().toLowerCase();
+    const tbody = document.getElementById('tabela-corpo');
+
+    let totalAnexos = 0;
+    let totalProdutos = 0;
+    let totalSeriais = 0;
+
+    compras.forEach(c => {
+      if (c.anexoNF) totalAnexos++;
+      totalProdutos += c.itens.length;
+      c.itens.forEach(i => totalSeriais += i.seriais.length);
+    });
+
+    document.getElementById('stat-compras').textContent = compras.length;
+    document.getElementById('stat-anexos').textContent = totalAnexos;
+    document.getElementById('stat-produtos').textContent = totalProdutos;
+    document.getElementById('stat-seriais').textContent = totalSeriais;
+
+    const filtradas = compras.filter(c => {
+      if (!termo) return true;
+      const matchNF = c.numeroNF.toLowerCase().includes(termo);
+      const matchVend = c.vendedor.toLowerCase().includes(termo);
+      const matchData = formatarData(c.dataCompra).includes(termo);
+      const matchAnexo = c.anexoNF && c.anexoNF.nome.toLowerCase().includes(termo);
+      const matchItens = c.itens.some(i =>
+        i.produto.toLowerCase().includes(termo) ||
+        i.seriais.some(sn => sn.toLowerCase().includes(termo))
+      );
+      return matchNF || matchVend || matchData || matchAnexo || matchItens;
+    });
+
+    document.getElementById('filter-count').textContent =
+      termo ? `${filtradas.length} resultado(s) encontrado(s)` : `${compras.length} registro(s)`;
+
+    if (filtradas.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="empty-state">
+            ${compras.length === 0
+              ? 'Nenhuma compra cadastrada ainda. Preencha o formulário ao lado para começar.'
+              : 'Nenhum registro encontrado para o termo pesquisado.'}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtradas.map(c => {
+      const itensHtml = c.itens.map(item => {
+        const seriaisHtml = item.seriais.length > 0
+          ? item.seriais.map(sn => {
+              const dest = termo && sn.toLowerCase().includes(termo) ? 'highlight' : '';
+              return `<span class="sn-pill ${dest}">${escapeHtml(sn)}</span>`;
+            }).join('')
+          : `<span style="font-size:0.78rem; color:var(--muted);">Sem serial informado</span>`;
+
+        return `
+          <div class="prod-entry">
+            <div class="prod-title">${escapeHtml(item.produto)}</div>
+            <div>${seriaisHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      const anexoHtml = c.anexoNF
+        ? `<div class="nf-file-actions" title="${escapeHtml(c.anexoNF.nome)}">
+             <button type="button" class="btn-nf" onclick="abrirAnexoNF('${c.id}')">Abrir PDF</button>
+             <button type="button" class="btn-nf-dl" onclick="baixarAnexoNF('${c.id}')">Baixar</button>
+           </div>`
+        : `<span style="font-size:0.75rem; color:var(--muted);">Sem PDF</span>`;
+
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${formatarData(c.dataCompra)}</td>
+          <td>
+            <div class="nf-cell">
+              <span class="nf-badge">${escapeHtml(c.numeroNF)}</span>
+              ${anexoHtml}
+            </div>
+          </td>
+          <td><strong>${escapeHtml(c.vendedor)}</strong></td>
+          <td>${itensHtml}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-edit" onclick="editarCompra('${c.id}')">Editar</button>
+              <button class="btn-danger" onclick="excluirCompra('${c.id}')">Excluir</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportarCSV() {
+    if (compras.length === 0) {
+      alert('Não há dados para exportar.');
+      return;
+    }
+
+    const linhas = [['Data da Compra', 'Numero da NF', 'PDF Anexo', 'Vendedor', 'Produto', 'Numero de Serie']];
+
+    compras.forEach(c => {
+      const nomeAnexo = c.anexoNF ? c.anexoNF.nome : '';
+      c.itens.forEach(item => {
+        if (item.seriais.length > 0) {
+          item.seriais.forEach(sn => {
+            linhas.push([formatarData(c.dataCompra), c.numeroNF, nomeAnexo, c.vendedor, item.produto, sn]);
+          });
+        } else {
+          linhas.push([formatarData(c.dataCompra), c.numeroNF, nomeAnexo, c.vendedor, item.produto, '']);
+        }
+      });
+    });
+
+    const csvContent = '\uFEFF' + linhas.map(row =>
+      row.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(';')
+    ).join('\r\n');
+
+    baixarArquivo(csvContent, `compras_seriais_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+  }
+
+  async function exportarJSON() {
+    const dadosExportacao = await Promise.all(compras.map(async (c) => {
+      let anexoSerializado = null;
+      if (c.anexoNF && c.anexoNF.blob) {
+        const base64 = await blobParaDataURL(c.anexoNF.blob);
+        anexoSerializado = {
+          nome: c.anexoNF.nome,
+          tipo: 'application/pdf',
+          tamanho: c.anexoNF.tamanho,
+          dataUrl: base64
+        };
+      }
+      return {
+        id: c.id,
+        dataCompra: c.dataCompra,
+        numeroNF: c.numeroNF,
+        vendedor: c.vendedor,
+        itens: c.itens,
+        anexoNF: anexoSerializado
+      };
+    }));
+
+    const json = JSON.stringify(dadosExportacao, null, 2);
+    baixarArquivo(json, `backup_compras_pdfs_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+  }
+
+  async function importarJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const dados = JSON.parse(e.target.result);
+        if (!Array.isArray(dados)) throw new Error('Formato inválido');
+
+        if (confirm(`Deseja substituir os registros atuais pelos ${dados.length} registro(s) do backup?`)) {
+          await limparBancoDB();
+          for (const item of dados) {
+            let anexoRestaurado = null;
+            if (item.anexoNF && item.anexoNF.dataUrl) {
+              const resp = await fetch(item.anexoNF.dataUrl);
+              const blob = await resp.blob();
+              anexoRestaurado = {
+                nome: item.anexoNF.nome,
+                tipo: 'application/pdf',
+                tamanho: item.anexoNF.tamanho || blob.size,
+                blob
+              };
+            }
+            await salvarRegistroDB({
+              id: item.id || Date.now().toString(),
+              dataCompra: item.dataCompra,
+              numeroNF: item.numeroNF,
+              vendedor: item.vendedor,
+              itens: item.itens || [],
+              anexoNF: anexoRestaurado
+            });
+          }
+          await carregarComprasDoBanco();
+          alert('Backup restaurado com sucesso!');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Arquivo de backup inválido ou corrompido.');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function blobParaDataURL(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function baixarArquivo(conteudo, nomeArquivo, tipo) {
+    const blob = new Blob([conteudo], { type: tipo });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function formatarData(iso) {
+    if (!iso) return '';
+    const [ano, mes, dia] = iso.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  function formatarTamanho(bytes) {
+    if (!bytes) return '0 KB';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
